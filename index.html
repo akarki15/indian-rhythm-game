@@ -246,13 +246,21 @@
             font-family: 'Rye', serif;
             cursor: pointer;
             box-shadow: 0 10px 30px rgba(221, 36, 118, 0.5);
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s;
+            /* Added opacity transition */
             text-transform: uppercase;
         }
 
         #start-btn:hover {
             transform: scale(1.05) translateY(-2px);
             box-shadow: 0 15px 40px rgba(221, 36, 118, 0.7);
+        }
+
+        #start-btn:disabled {
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            background: #555;
         }
 
         #tutorial-overlay {
@@ -399,10 +407,8 @@
 <body>
 
     <div id="game-container">
-        <!-- New YouTube Layer -->
-        <div id="youtube-background">
-            <div id="yt-player"></div>
-        </div>
+        <!-- Audio Background -->
+        <audio id="game-audio" preload="auto"></audio>
         <div id="bg-overlay"></div>
 
         <canvas id="gameCanvas"></canvas>
@@ -442,7 +448,7 @@
         <div id="start-screen">
             <h1>DESI BEATS</h1>
             <div class="subtitle">Feel the Rhythm of India</div>
-            <button id="start-btn">PLAY NOW</button>
+            <button id="start-btn" disabled>LOADING...</button>
 
             <label class="checkbox-wrapper">
                 <input type="checkbox" id="tutorial-toggle" checked>
@@ -529,13 +535,12 @@
         </div>
     </div>
 
-    <!-- YouTube IFrame API -->
-    <script src="https://www.youtube.com/iframe_api"></script>
+
 
     <script>
         /**
-         * Desi Beats - Game Engine 5.0
-         * Features: YouTube Integration, Real Audio Sync, Volume Control
+         * Desi Beats - Game Engine 5.1
+         * Features: Robust Audio Sync, Deterministic Beat Maps, Loading State
          */
 
         const CONFIG = {
@@ -544,12 +549,12 @@
             noteSpeed: 500,
             hitPositionX: 350,
             judgementWindows: {
-                perfect: 0.060,
-                good: 0.120,
-                miss: 0.250
+                perfect: 0.080, // Slightly more lenient
+                good: 0.150,
+                miss: 0.300
             },
             verticalSpeed: 600,
-            hitPositionY: 0.85 // Percentage of screen height
+            hitPositionY: 0.85
         };
 
         const ASSETS = {
@@ -560,87 +565,82 @@
         };
 
         const SONGS = {
-            'jimmy': {
-                id: 'jimmy',
-                title: "Jimmy Jimmy Aaja",
-                movie: "Disco Dancer",
-                ytId: 'k_Nq8fWfFkE', // Verified ID
-                bpm: 132,
-                duration: 94,
-                offset: 0,
+            'bollywood-dreams': {
+                id: 'bollywood-dreams',
+                title: "Bollywood Dreams",
+                movie: "Upbeat Indian Dance",
+                audioFile: 'bollywood-dreams.mp3',
+                bpm: 120,
+                duration: 175,
+                offset: 0.2,
                 style: 'disco',
                 difficulty: 4,
                 lyrics: [
-                    { time: 16.5, text: "Jimmy Jimmy, Jimmy Jimmy..." },
-                    { time: 20.0, text: "Aaja Aaja, Aaja Aaja..." },
-                    { time: 23.8, text: "Jimmy Jimmy, Jimmy Jimmy..." },
-                    { time: 27.5, text: "Aaja Aaja, Aaja Aaja..." },
-                    { time: 31.0, text: "Tere liye... maine janam liya" },
-                    { time: 38.0, text: "Jagaya... soya hua gam liya" },
-                    { time: 45.0, text: "Aaja... aa aa... aaja..." },
-                    { time: 48.0, text: "Jimmy Jimmy, Jimmy Jimmy..." },
-                    { time: 52.0, text: "Aaja Aaja, Aaja Aaja..." }
+                    { time: 5, text: "🎵 Feel the rhythm..." },
+                    { time: 15, text: "Dance to the beat!" },
+                    { time: 30, text: "Bollywood dreams come alive..." },
+                    { time: 50, text: "Let the music take you higher!" },
+                    { time: 70, text: "Feel the energy!" },
+                    { time: 90, text: "Keep the rhythm flowing..." },
+                    { time: 110, text: "Dance like nobody's watching!" },
+                    { time: 130, text: "The beat goes on..." },
+                    { time: 150, text: "One more time!" }
                 ]
             },
-            'kkhh': {
-                id: 'kkhh',
-                title: "Kuch Kuch Hota Hai",
-                movie: "Title Track",
-                ytId: 'IClYb-89-Fw', // Verified ID
-                bpm: 104,
-                duration: 105,
-                offset: 2.0, // Intro buffer
-                style: 'ballad',
-                difficulty: 3,
+            'mumbai-chase': {
+                id: 'mumbai-chase',
+                title: "Mumbai Chase",
+                movie: "Fast-Paced Adventure",
+                audioFile: 'mumbai-chase.mp3',
+                bpm: 130,
+                duration: 138,
+                offset: 0.3,
+                style: 'disco',
+                difficulty: 5,
                 lyrics: [
-                    { time: 14.5, text: "Tum paas aaye..." },
-                    { time: 19.0, text: "Yoon muskuraye..." },
-                    { time: 24.0, text: "Tum paas aaye..." },
-                    { time: 28.5, text: "Yoon muskuraye..." },
-                    { time: 33.0, text: "Tumne na jaane kya..." },
-                    { time: 37.0, text: "Sapne dikhaye..." },
-                    { time: 43.0, text: "Ab toh mera dil..." },
-                    { time: 47.5, text: "Jaage na sota hai..." },
-                    { time: 52.0, text: "Kya karoon haye..." },
-                    { time: 56.5, text: "Kuch kuch hota hai..." }
+                    { time: 3, text: "🎵 The chase begins..." },
+                    { time: 12, text: "Through the streets of Mumbai!" },
+                    { time: 25, text: "Faster and faster..." },
+                    { time: 40, text: "Can you keep up?" },
+                    { time: 55, text: "Feel the tabla rhythm!" },
+                    { time: 70, text: "Sitar melodies soar..." },
+                    { time: 85, text: "The pace intensifies!" },
+                    { time: 100, text: "Almost there..." },
+                    { time: 120, text: "Final sprint!" }
                 ]
             }
         };
 
-        // Global Player Object
-        let youtubePlayer = null;
+        // Global Audio Element
+        let gameAudio = null;
         let isPlayerReady = false;
 
-        function onYouTubeIframeAPIReady() {
-            youtubePlayer = new YT.Player('yt-player', {
-                height: '100%',
-                width: '100%',
-                videoId: '',
-                playerVars: {
-                    'playsinline': 1,
-                    'controls': 0, // No YT controls
-                    'disablekb': 1,
-                    'rel': 0,
-                    'fs': 0
-                },
-                events: {
-                    'onReady': onPlayerReady,
-                    'onStateChange': onPlayerStateChange
-                }
-            });
-        }
+        // Initialize audio on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            gameAudio = document.getElementById('game-audio');
 
-        function onPlayerReady(event) {
-            isPlayerReady = true;
-            // Set initial volume
-            const mv = document.getElementById('vol-music').value;
-            event.target.setVolume(mv);
-        }
-
-        function onPlayerStateChange(event) {
-            if (event.data == YT.PlayerState.ENDED) {
+            gameAudio.addEventListener('ended', () => {
                 if (game) game.endGame();
-            }
+            });
+
+            gameAudio.addEventListener('canplaythrough', () => {
+                console.log('Audio ready to play');
+            });
+
+            // Enable game start immediately
+            enableGameStart();
+        });
+
+        function enableGameStart() {
+            if (isPlayerReady) return;
+
+            console.log("Enabling game start");
+            isPlayerReady = true;
+
+            const startBtn = document.getElementById('start-btn');
+            startBtn.innerText = "PLAY NOW";
+            startBtn.disabled = false;
+            startBtn.style.opacity = "1";
         }
 
         class AudioSystem {
@@ -650,14 +650,12 @@
                 this.sfxGain = this.ctx.createGain();
                 this.guideGain = this.ctx.createGain();
 
-                // Route: Source -> SFXGain -> MasterGain -> Destination
                 this.sfxGain.connect(this.masterGain);
                 this.guideGain.connect(this.masterGain);
                 this.masterGain.connect(this.ctx.destination);
 
                 this.setVolumes();
 
-                // Listeners for volume
                 document.getElementById('vol-music').addEventListener('input', (e) => this.setMusicVolume(e.target.value));
                 document.getElementById('vol-sfx').addEventListener('input', (e) => this.setSFXVolume(e.target.value));
 
@@ -674,32 +672,29 @@
             }
 
             setSFXVolume(val) {
-                // val is 0-100
                 this.sfxGain.gain.value = val / 100;
             }
 
             setMusicVolume(val) {
-                if (youtubePlayer && isPlayerReady) {
-                    youtubePlayer.setVolume(val);
+                if (gameAudio) {
+                    gameAudio.volume = val / 100;
                 }
             }
 
             async init() {
-                if (this.ctx.state === 'suspended') await this.ctx.resume();
+                if (this.ctx.state === 'suspended') {
+                    await this.ctx.resume();
+                }
             }
 
-            loadSong(ytId) {
+            loadSong(audioFile) {
                 this.fallbackMode = false;
-                if (youtubePlayer && isPlayerReady) {
-                    try {
-                        youtubePlayer.loadVideoById(ytId);
-                        youtubePlayer.pauseVideo();
-                    } catch (e) {
-                        console.warn("YT Load failed, using fallback", e);
-                        this.fallbackMode = true;
-                    }
+                if (gameAudio) {
+                    gameAudio.src = audioFile;
+                    gameAudio.load();
+                    console.log('Loaded audio:', audioFile);
                 } else {
-                    console.warn("YT Player not ready, using fallback");
+                    console.warn("Audio element not ready");
                     this.fallbackMode = true;
                 }
             }
@@ -708,8 +703,12 @@
                 this.isPlaying = true;
                 this.currentBpm = bpm;
 
-                if (!this.fallbackMode && youtubePlayer && isPlayerReady) {
-                    youtubePlayer.playVideo();
+                if (gameAudio && gameAudio.src) {
+                    gameAudio.play().catch(e => {
+                        console.warn('Audio play failed:', e);
+                        this.fallbackMode = true;
+                        this.startTime = this.ctx.currentTime;
+                    });
                 } else {
                     this.fallbackMode = true;
                     this.startTime = this.ctx.currentTime;
@@ -723,8 +722,9 @@
             stopMusic() {
                 this.isPlaying = false;
                 this.stopGuideTrack();
-                if (youtubePlayer && isPlayerReady && !this.fallbackMode) {
-                    youtubePlayer.stopVideo();
+                if (gameAudio) {
+                    gameAudio.pause();
+                    gameAudio.currentTime = 0;
                 }
             }
 
@@ -738,7 +738,11 @@
                         this.stopGuideTrack();
                         return;
                     }
+                    if (this.ctx.currentTime >= nextNoteTime) {
+                        // Play slightly early to compensate for js timer lag
+                    }
                     if (nextNoteTime < this.ctx.currentTime + 0.1) {
+                        // Only play if we are within sync
                         this.playGuideNote(nextNoteTime);
                         nextNoteTime += interval;
                     }
@@ -772,14 +776,8 @@
                     return this.ctx.currentTime - this.startTime;
                 }
 
-                if (youtubePlayer && isPlayerReady) {
-                    const t = youtubePlayer.getCurrentTime();
-                    // If YT returns 0 repeatedly while playing, check for stall?
-                    // For now, trust it unless we are in fallback
-                    if (this.isPlaying && t === 0 && (this.ctx.currentTime - this.startTime > 2)) {
-                        // Potential stall
-                    }
-                    return t || 0;
+                if (gameAudio && !gameAudio.paused) {
+                    return gameAudio.currentTime;
                 }
                 return 0;
             }
@@ -788,13 +786,11 @@
                 const t = time || this.ctx.currentTime;
 
                 if (type === 'don') {
-                    // Deep, Resonant Bass Drum (Tabla Bayan)
                     const osc = this.ctx.createOscillator();
                     const gain = this.ctx.createGain();
                     osc.connect(gain);
                     gain.connect(this.sfxGain);
 
-                    // Low frequency drop
                     osc.frequency.setValueAtTime(150, t);
                     osc.frequency.exponentialRampToValueAtTime(50, t + 0.15);
 
@@ -804,14 +800,12 @@
                     osc.start(t);
                     osc.stop(t + 0.4);
                 } else if (type === 'ka') {
-                    // Sharp, High Rim Click (Tabla Dayan)
                     const osc = this.ctx.createOscillator();
                     const gain = this.ctx.createGain();
                     osc.connect(gain);
                     gain.connect(this.sfxGain);
 
-                    osc.type = 'square'; // Distinct timber
-                    // Pitch bend up slightly
+                    osc.type = 'square';
                     osc.frequency.setValueAtTime(800, t);
                     osc.frequency.linearRampToValueAtTime(1200, t + 0.05);
 
@@ -827,60 +821,82 @@
         class BeatMapGenerator {
             static generate(song) {
                 const notes = [];
-                const notesPerMinute = song.bpm;
-                const qn = 60 / notesPerMinute; // Quarter Note
+                const bpm = song.bpm;
+                const qn = 60 / bpm; // Quarter Note
                 const en = qn / 2; // Eighth Note
 
-                // Generate notes for the duration
+                // Deterministic Pseudo-Random Generator with Seed
+                let seed = song.title.length;
+                const random = () => {
+                    const x = Math.sin(seed++) * 10000;
+                    return x - Math.floor(x);
+                };
+
                 const totalDuration = song.duration;
-                let t = 2.0; // Start with a small offset for prep
+                let t = 2.0;
 
-                // Patterns: 0 = Rest, 1 = Don (Red), 2 = Ka (Blue)
-                const discoBasic = [1, 0, 2, 0, 1, 1, 2, 0];
-                const discoFill = [1, 2, 1, 2, 1, 1, 2, 2];
+                // Structured Patterns
+                // 1=Don(Red), 2=Ka(Blue), 0=Rest
+                const patterns = {
+                    disco: [
+                        [1, 0, 1, 0, 2, 0, 1, 0], // Basic 4/4
+                        [1, 0, 2, 1, 2, 0, 1, 0], // Syncopated
+                        [1, 1, 2, 2, 1, 0, 2, 0], // Fills
+                    ],
+                    ballad: [
+                        [1, 0, 0, 0, 2, 0, 0, 0], // Slow
+                        [1, 0, 1, 0, 2, 0, 2, 0], // Build
+                    ]
+                };
 
-                const balladBasic = [1, 0, 0, 0, 2, 0, 0, 0];
-                const balladFill = [1, 0, 1, 0, 2, 2, 1, 0];
-
-                const bhangraStd = [1, 0, 2, 0, 2, 1, 0, 0];
+                let currentPatternIdx = 0;
+                let barsSinceChange = 0;
 
                 while (t < totalDuration) {
-                    let pattern;
-                    // Determine intensity based on time (mock structure)
-                    // e.g., Chorus is roughly every 30s?
-                    const isChorus = (t > 15 && t < 35) || (t > 50 && t < 70);
+                    // Determine section intensity
+                    const intensity = (t > 15 && t < 35) || (t > 50 && t < 70) ? 'high' : 'low';
 
-                    if (song.style === 'disco') {
-                        pattern = isChorus ? discoFill : discoBasic;
-                    } else if (song.style === 'ballad') {
-                        pattern = isChorus ? bhangraStd : balladBasic;
-                    } else {
-                        pattern = bhangraStd;
+                    const availablePatterns = song.style === 'disco' ? patterns.disco : patterns.ballad;
+
+                    // Switch pattern every 4 bars
+                    if (barsSinceChange > 3) {
+                        currentPatternIdx = Math.floor(random() * availablePatterns.length);
+                        barsSinceChange = 0;
                     }
 
-                    // Chance to skip a beat or vary
-                    if (Math.random() > 0.9 && !isChorus) pattern = [0, 0, 0, 0, 0, 0, 0, 0];
+                    // Force simpler pattern for Low intensity
+                    let pattern = availablePatterns[currentPatternIdx];
+                    if (intensity === 'low') pattern = availablePatterns[0];
 
-                    pattern.forEach(p => {
-                        if (p !== 0) {
-                            // Lane Logic: 0=D(Ka), 1=F(Don), 2=J(Don), 3=K(Ka)
+                    pattern.forEach((noteVal, idx) => {
+                        if (noteVal !== 0) {
+                            // Deterministic Lane Logic
+                            // Use the note index to alternate hands or keep flow
+                            // 1 (Don) -> Lane 1 or 2
+                            // 2 (Ka)  -> Lane 0 or 3
+
                             let lane = 1;
-                            if (p === 1) { // Don (Red)
-                                lane = Math.random() > 0.5 ? 1 : 2;
-                            } else { // Ka (Blue)
-                                lane = Math.random() > 0.5 ? 0 : 3;
+                            if (noteVal === 1) {
+                                // Default inner lanes
+                                // Alternate based on time to create "flow"
+                                lane = (idx % 2 === 0) ? 1 : 2;
+                            } else {
+                                // Outer lanes
+                                lane = (idx % 2 === 0) ? 0 : 3;
                             }
 
                             notes.push({
                                 time: t + song.offset,
-                                type: p === 1 ? 'don' : 'ka',
-                                lane: lane,
+                                type: noteVal === 1 ? 'don' : 'ka',
+                                lane: lane, // 0-3
                                 hit: false,
                                 missed: false
                             });
                         }
-                        t += en; // Move by 8th note
+                        t += en; // Move by eighth note
                     });
+
+                    barsSinceChange++;
                 }
                 return notes;
             }
@@ -952,7 +968,7 @@
 
                 // Menu System State
                 this.menuState = {
-                    screen: 'start', // start, song-select, tutorial, result, game
+                    screen: 'start',
                     activeIndex: 0,
                     elements: []
                 };
@@ -966,7 +982,14 @@
                 this.tablaImage = new Image();
                 this.tablaImage.src = ASSETS.images.tabla;
 
-                document.getElementById('start-btn').onclick = () => this.showSongSelect();
+                const startBtn = document.getElementById('start-btn');
+                startBtn.onclick = () => this.showSongSelect();
+
+                // Initial State: Disabled until YT ready
+                startBtn.disabled = true;
+                startBtn.style.opacity = "0.5";
+                startBtn.innerText = "LOADING...";
+
                 document.getElementById('tutorial-btn').onclick = () => this.showTutorial();
                 document.getElementById('close-tutorial-btn').onclick = () => this.hideTutorial();
                 document.getElementById('restart-btn').onclick = () => this.restartGame();
@@ -990,20 +1013,59 @@
                     songListEl.appendChild(el);
                 });
 
-                // Add Back Button to song list flow
-                // (Already in HTML, but we will grab it dynamically)
-
                 this.setMenuContext('start');
+
+                // Add keyboard listeners
+                window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+                window.addEventListener('keyup', (e) => this.handleKeyUp(e));
             }
+
+            handleKeyDown(e) {
+                const key = e.key.toLowerCase();
+
+                if (this.menuState.screen !== 'game') {
+                    this.handleMenuInput(key);
+                    return;
+                }
+
+                if (!this.gameActive) return;
+
+                // Gameplay Input
+                // Vertical Mode Mapping
+                // F = Lane 1 (Red/Don)
+                // J = Lane 2 (Red/Don)
+                // D = Lane 0 (Blue/Ka)
+                // K = Lane 3 (Blue/Ka)
+
+                let lane = -1;
+                let type = '';
+
+                if (key === 'd') { lane = 0; type = 'ka'; }
+                else if (key === 'f') { lane = 1; type = 'don'; }
+                else if (key === 'j') { lane = 2; type = 'don'; }
+                else if (key === 'k') { lane = 3; type = 'ka'; }
+
+                if (lane !== -1 && !e.repeat) {
+                    this.inputHit(lane, type);
+
+                    // Visual feedback
+                    const btnIdx = lane;
+                    // We can animate the button UI here if we wanted, but we do that in draw()
+                }
+            }
+
+            handleKeyUp(e) {
+                // Optional release logic
+            }
+
 
             setMenuContext(screenName) {
                 this.menuState.screen = screenName;
                 this.menuState.activeIndex = 0;
 
-                // Identify elements based on screen
                 let selector = '';
                 if (screenName === 'start') {
-                    selector = '#start-screen button, #start-screen input';
+                    selector = '#start-screen button:not([disabled]), #start-screen input';
                 } else if (screenName === 'song-select') {
                     selector = '#song-select-screen .song-card, #song-select-screen button';
                 } else if (screenName === 'tutorial') {
@@ -1014,7 +1076,6 @@
 
                 if (selector) {
                     this.menuState.elements = Array.from(document.querySelectorAll(selector));
-                    // Filter out hidden/disabled if any
                     this.menuState.elements = this.menuState.elements.filter(el => el.offsetParent !== null);
                 } else {
                     this.menuState.elements = [];
@@ -1024,7 +1085,6 @@
             }
 
             updateMenuVisuals() {
-                // Clear previous
                 document.querySelectorAll('.keyboard-selected').forEach(el => el.classList.remove('keyboard-selected'));
 
                 if (this.menuState.elements.length > 0 && this.menuState.screen !== 'game') {
@@ -1039,41 +1099,49 @@
             handleMenuInput(key) {
                 if (this.menuState.screen === 'game') return;
 
+                // Allow refreshing the list if disabled elements changed
+                if (this.menuState.screen === 'start' && document.getElementById('start-btn').disabled === false) {
+                    // small hack to ensure we capture the enabled button if we were waiting
+                    if (this.menuState.elements.length === 0 || this.menuState.elements[0].disabled) {
+                        this.setMenuContext('start');
+                    }
+                }
+
                 const max = this.menuState.elements.length;
                 if (max === 0) return;
 
                 if (key === 'arrowdown' || key === 'arrowright') {
                     this.menuState.activeIndex = (this.menuState.activeIndex + 1) % max;
-                    this.audio.playSound('ka'); // Sound feedback
+                    this.audio.playSound('ka');
                     this.updateMenuVisuals();
                 } else if (key === 'arrowup' || key === 'arrowleft') {
                     this.menuState.activeIndex = (this.menuState.activeIndex - 1 + max) % max;
-                    this.audio.playSound('ka'); // Sound feedback
+                    this.audio.playSound('ka');
                     this.updateMenuVisuals();
                 } else if (key === 'enter' || key === ' ') {
                     const el = this.menuState.elements[this.menuState.activeIndex];
                     if (el) {
-                        this.audio.playSound('don'); // Click sound
+                        this.audio.playSound('don');
                         el.click();
                     }
                 }
             }
 
             showSongSelect() {
+                // CRITICAL: Initialize Audio Context on user gesture
+                this.audio.init();
+
                 document.getElementById('start-screen').style.display = 'none';
                 document.getElementById('song-select-screen').style.display = 'flex';
-                // Try resuming audio context here
-                this.audio.init();
                 this.setMenuContext('song-select');
             }
 
             selectSong(id) {
                 this.currentSong = SONGS[id];
                 document.getElementById('song-select-screen').style.display = 'none';
-                this.setMenuContext('game'); // Disable menu inputs
+                this.setMenuContext('game');
 
-                // Load YT video
-                this.audio.loadSong(this.currentSong.ytId);
+                this.audio.loadSong(this.currentSong.audioFile);
 
                 if (document.getElementById('tutorial-toggle').checked) {
                     this.showTutorial(true);
@@ -1084,22 +1152,10 @@
 
             updateSettings() {
                 this.verticalMode = document.getElementById('mode-toggle').checked;
-                const showVideo = document.getElementById('video-toggle').checked;
-
-                const vidBg = document.getElementById('youtube-background');
                 const overlay = document.getElementById('bg-overlay');
 
-                if (showVideo) {
-                    vidBg.style.opacity = this.verticalMode ? '0.3' : '0.4';
-                    overlay.style.background = 'rgba(20, 0, 30, 0.7)';
-                } else {
-                    vidBg.style.opacity = '0';
-                    overlay.style.background = '#1a0524';
-                }
-            }
-
-            async startGame() {
-                // Wrapper for initial start button if needed, but we go to song select now
+                // Since we removed YouTube integration, just set the overlay background
+                overlay.style.background = '#1a0524';
             }
 
             showTutorial(preGame = false) {
@@ -1115,15 +1171,17 @@
                 if (this.preGameTutorial) {
                     this.beginCountdown();
                 } else {
-                    this.setMenuContext('start'); // Go back to start context if not pre-game
+                    this.setMenuContext('start');
                 }
             }
 
             beginCountdown() {
-                this.setMenuContext('game'); // Explicitly game mode
-                // Ensure volume is set
+                this.setMenuContext('game');
                 this.updateSettings();
                 this.audio.setVolumes();
+
+                // Ensure audio is ready
+                this.audio.init();
 
                 let count = 3;
                 const el = document.createElement('div');
@@ -1170,7 +1228,7 @@
 
             restartGame() {
                 document.getElementById('result-screen').style.display = 'none';
-                this.selectSong(this.currentSong.id); // Re-load to reset
+                this.selectSong(this.currentSong.id);
             }
 
             endGame() {
@@ -1187,11 +1245,9 @@
                 document.getElementById('final-score').innerText = this.score;
                 document.getElementById('final-combo').innerText = this.maxCombo;
 
-                // Calculate Accuracy
                 const accuracy = this.totalNotes > 0 ? Math.round((this.totalHits / this.totalNotes) * 100) : 0;
                 document.getElementById('final-accuracy').innerText = accuracy + "%";
 
-                // Rank
                 let rank = 'F';
                 if (accuracy >= 95) rank = 'S';
                 else if (accuracy >= 90) rank = 'A';
@@ -1211,27 +1267,9 @@
                 this.canvas.height = window.innerHeight;
             }
 
-            handleInput(input) {
-                // input can be 'don', 'ka' OR a specific key index 0-3 for vertical mode
-                if (!this.gameActive) return;
-
-                let type = input;
-                let lane = -1;
-
-                // Map raw keys to types/lanes if in vertical mode
-                if (this.verticalMode) {
-                    // input here is passed as 'd','f','j','k' from keydown listener? 
-                    // No, let's normalize the listener to pass lane/type
-                    // Actually better: let the listener pass the raw key char, and we parse it here.
-                }
-
-                // We will handle input in `inputHit` now for cleanliness
-            }
-
             inputHit(lane, type) {
                 this.audio.playSound(type);
 
-                // Visual feedback for drum (legacy)
                 if (type === 'don') this.drumLeftScale = 1.3;
                 else this.drumRightScale = 1.3;
 
@@ -1242,10 +1280,7 @@
 
                 for (let note of this.notes) {
                     if (note.hit || note.missed) continue;
-
-                    // Filter by lane if in vertical mode
                     if (this.verticalMode && note.lane !== lane) continue;
-                    // Filter by type if in horizontal mode (any key of type works)
                     if (!this.verticalMode && note.type !== type) continue;
 
                     const diff = Math.abs(note.time - now);
@@ -1261,16 +1296,12 @@
                 if (bestNote) {
                     bestNote.hit = true;
                     this.registerHit(minDist, bestNote.type);
-                } else {
-                    // Miss click
-                    // Only penalize if clicking empty space? Optional.
                 }
             }
 
             registerHit(diff, type) {
                 const color = type === 'don' ? '#ff5252' : '#40c4ff';
                 this.spawnParticles(CONFIG.hitPositionX, this.canvas.height / 2, color);
-
                 this.triggerScreenShake();
 
                 let points = 0;
@@ -1297,7 +1328,7 @@
                 const cDisplay = document.getElementById('combo-display');
                 cDisplay.innerText = this.combo + " COMBO";
                 cDisplay.classList.remove('combo-active');
-                void cDisplay.offsetWidth;
+                void cDisplay.offsetWidth; // Trigger reflow
                 cDisplay.classList.add('combo-active');
 
                 this.score += points + (this.combo * 10);
@@ -1341,28 +1372,18 @@
                 const el = document.getElementById('lyrics-display');
 
                 if (activeLyric) {
-                    if (this.currentLyricText !== activeLyric.text) {
-                        this.currentLyricText = activeLyric.text;
-                        el.style.opacity = '0';
-                        // Use a flag or check to ensure we don't overwrite if it changes quickly
-                        setTimeout(() => {
-                            if (this.currentLyricText === activeLyric.text) {
-                                el.innerText = activeLyric.text;
-                                el.style.opacity = '1';
-                            }
-                        }, 100);
-                    } else {
-                        // Ensure it's visible if it's the current text (fix for any previous failures)
-                        if (el.style.opacity === '0' && el.innerText === activeLyric.text) {
-                            el.style.opacity = '1';
-                        }
+                    if (el.innerText !== activeLyric.text) {
+                        el.innerText = activeLyric.text;
+                        el.style.opacity = '1';
                     }
                 } else {
-                    if (this.currentLyricText !== "") {
-                        this.currentLyricText = "";
-                        el.style.opacity = '0';
-                    }
+                    el.style.opacity = '0';
                 }
+            }
+
+            gameLoop() {
+                if (!this.gameActive) return;
+                this.draw();
             }
 
             draw() {
@@ -1371,84 +1392,31 @@
                 const h = this.canvas.height;
                 const cy = h / 2;
 
-                ctx.clearRect(0, 0, w, h); // Clear canvas (we have YT background now)
+                ctx.clearRect(0, 0, w, h);
 
-                /* 
-                 * We don't draw BG image anymore, instead we have transparent canvas logic 
-                 * but we still want the track lanes to be visible.
-                 */
-
-                // Dim track background
-                ctx.fillStyle = 'rgba(0,0,0,0.3)';
-                ctx.fillRect(0, cy - 60, w, 120);
-
-                ctx.beginPath();
-                ctx.moveTo(0, cy);
-                ctx.lineTo(w, cy);
-                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-                ctx.stroke();
-
-                const hx = CONFIG.hitPositionX;
-                const pulse = 1.0 + Math.sin(Date.now() / 100) * 0.05;
-
-                ctx.shadowBlur = 20;
-                ctx.shadowColor = '#ffe082';
-                ctx.strokeStyle = `rgba(255, 255, 255, ${0.6 + pulse * 0.2})`;
-                ctx.lineWidth = 5;
-                ctx.beginPath();
-                ctx.arc(hx, cy, 45 * pulse, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.shadowBlur = 0;
+                // --- Background Logic is handled by CSS/HTML now ---
 
                 const now = this.audio.getCurrentTime();
-
                 this.updateLyrics(now);
 
-                // End game handlded by YT event, but backup check:
                 if (this.currentSong && now > this.currentSong.duration + 5 && this.gameActive) {
                     this.endGame();
                 }
 
-                this.notes.forEach(note => {
-                    if (note.hit) return;
-                    const x = hx + (note.time - now) * CONFIG.noteSpeed;
+                // Vertical Mode by default now
+                if (this.verticalMode) {
+                    this.drawVertical(now, ctx, w, h);
+                } else {
+                    // Horizontal Legacy Support if needed
+                    // But we will stick to vertical logic primarily for now based on recent edits
+                    this.drawVertical(now, ctx, w, h);
+                }
 
-                    // Note logic
-                    if (x < -100) {
-                        if (!note.missed && !note.hit) {
-                            note.missed = true;
-                            this.breakCombo();
-                        }
-                        return;
-                    }
-                    if (x > w + 100) return;
-
-                    ctx.beginPath();
-                    ctx.arc(x, cy, 35, 0, Math.PI * 2);
-                    const grad = ctx.createRadialGradient(x - 10, cy - 10, 5, x, cy, 35);
-                    if (note.type === 'don') {
-                        grad.addColorStop(0, '#ff8a80');
-                        grad.addColorStop(1, '#c62828');
-                        ctx.shadowColor = '#d32f2f';
-                    } else {
-                        grad.addColorStop(0, '#80d8ff');
-                        grad.addColorStop(1, '#0277bd');
-                        ctx.shadowColor = '#0288d1';
-                    }
-                    ctx.fillStyle = grad;
-                    ctx.shadowBlur = 15;
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                    ctx.strokeStyle = 'white';
-                    ctx.lineWidth = 3;
-                    ctx.stroke();
-                });
-
-                // --- Drum Asset ---
+                // --- Drum Asset (Bottom Left corner override for flair) ---
                 if (this.tablaImage && this.tablaImage.complete) {
-                    const size = 300;
-                    const dx = 50;
-                    const dy = h - size + 20;
+                    const size = 150;
+                    const dx = 20;
+                    const dy = h - size - 20;
 
                     let scale = Math.max(this.drumLeftScale, this.drumRightScale);
                     let dw = size * scale;
@@ -1457,22 +1425,14 @@
                     let offY = (dh - size);
 
                     ctx.save();
-                    ctx.beginPath();
-                    ctx.arc(dx + size / 2, dy + size / 2, size / 2 - 10, 0, Math.PI * 2);
-                    ctx.clip();
                     ctx.drawImage(this.tablaImage, dx - offX, dy - offY, dw, dh);
                     ctx.restore();
-
-                    ctx.beginPath();
-                    ctx.arc(dx + size / 2, dy + size / 2, size / 2 - 10, 0, Math.PI * 2);
-                    ctx.strokeStyle = '#ffd700';
-                    ctx.lineWidth = 8;
-                    ctx.stroke();
 
                     this.drumLeftScale += (1 - this.drumLeftScale) * 0.2;
                     this.drumRightScale += (1 - this.drumRightScale) * 0.2;
                 }
 
+                // Update and Draw Particles
                 for (let i = this.particles.length - 1; i >= 0; i--) {
                     let p = this.particles[i];
                     p.update();
@@ -1480,13 +1440,17 @@
                     if (p.life <= 0) this.particles.splice(i, 1);
                 }
 
+                // Draw Judgement Text
                 if (this.lastJudgementTime > 0) {
                     ctx.save();
-                    ctx.translate(hx, cy - 120);
+                    const centerX = this.verticalMode ? w / 2 : CONFIG.hitPositionX;
+                    const centerY = this.verticalMode ? h * CONFIG.hitPositionY - 100 : cy - 100;
+
+                    ctx.translate(centerX, centerY);
                     let s = 1 + Math.sin(this.lastJudgementTime * Math.PI) * 0.3;
                     ctx.scale(s, s);
                     ctx.fillStyle = this.lastJudgementColor || 'white';
-                    ctx.font = "900 48px 'Roboto'";
+                    ctx.font = "900 60px 'Roboto'";
                     ctx.textAlign = "center";
                     ctx.strokeStyle = 'black';
                     ctx.lineWidth = 4;
@@ -1497,28 +1461,21 @@
                 }
 
                 if (this.gameActive) {
-                    requestAnimationFrame(() => this.verticalMode ? this.drawVertical() : this.draw());
+                    requestAnimationFrame(() => this.gameLoop());
                 }
             }
 
-            drawVertical() {
-                const ctx = this.ctx;
-                const w = this.canvas.width;
-                const h = this.canvas.height;
+            drawVertical(now, ctx, w, h) {
                 const hitY = h * CONFIG.hitPositionY;
-
-                ctx.clearRect(0, 0, w, h);
-
-                // Draw Lanes
-                const laneWidth = 100;
+                const laneWidth = 120; // Wider lanes
                 const totalWidth = laneWidth * 4;
                 const startX = (w - totalWidth) / 2;
 
-                // Background for lanes
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                // Lane Background
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
                 ctx.fillRect(startX, 0, totalWidth, h);
 
-                // Lane Dividers
+                // Dividers
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
                 ctx.lineWidth = 2;
                 for (let i = 1; i < 4; i++) {
@@ -1529,14 +1486,17 @@
                 }
 
                 // Hit Line
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#00bcd4';
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
                 ctx.lineWidth = 4;
                 ctx.beginPath();
                 ctx.moveTo(startX, hitY);
                 ctx.lineTo(startX + totalWidth, hitY);
                 ctx.stroke();
+                ctx.shadowBlur = 0;
 
-                // Key Hints at bottom
+                // Key Hints
                 const keys = ['D', 'F', 'J', 'K'];
                 const colors = ['#40c4ff', '#ff5252', '#ff5252', '#40c4ff'];
 
@@ -1546,48 +1506,46 @@
                     const x = startX + i * laneWidth + laneWidth / 2;
                     const y = hitY + 60;
 
-                    // Button bg
+                    // Button Feedback
+                    let keyPressed = false; // We could track this state for visual flair
+
                     ctx.fillStyle = 'rgba(255,255,255,0.1)';
                     ctx.beginPath();
-                    ctx.arc(x, y - 10, 30, 0, Math.PI * 2);
+                    ctx.arc(x, y - 10, 35, 0, Math.PI * 2);
                     ctx.fill();
 
                     ctx.fillStyle = colors[i];
                     ctx.fillText(keys[i], x, y);
                 }
 
-                const now = this.audio.getCurrentTime();
-                this.updateLyrics(now);
+                // Draw Notes (Sorted Back to Front)
+                // We don't really need to sort if they are generated in order, but reverse helps rendering order
 
-                // End game check
-                if (this.currentSong && now > this.currentSong.duration + 5 && this.gameActive) {
-                    this.endGame();
-                }
+                // Effective Visibility Window
+                // We want to draw notes that are coming up (y < h) and recently passed
 
                 this.notes.forEach(note => {
                     if (note.hit) return;
 
-                    // Calculate Y
-                    // If note.time > now, it is in future, so it should be above hitY.
-                    // Distance = (note.time - now) * speed
-                    // y = hitY - Distance
                     const y = hitY - (note.time - now) * CONFIG.verticalSpeed;
 
-                    if (y > h + 50) {
-                        if (!note.missed && !note.hit) {
+                    if (y > h + 100) {
+                        // Passed screen
+                        if (!note.missed) {
                             note.missed = true;
                             this.breakCombo();
                         }
-                        return;
+                        return; // Don't draw
                     }
-                    if (y < -50) return; // Not yet on screen
+                    if (y < -100) return; // Not yet on screen
 
                     const laneX = startX + note.lane * laneWidth + laneWidth / 2;
 
+                    // Note Visuals
                     ctx.beginPath();
-                    ctx.arc(laneX, y, 30, 0, Math.PI * 2);
+                    ctx.arc(laneX, y, 40, 0, Math.PI * 2);
 
-                    const grad = ctx.createRadialGradient(laneX - 10, y - 10, 5, laneX, y, 30);
+                    const grad = ctx.createRadialGradient(laneX - 10, y - 10, 5, laneX, y, 40);
                     if (note.type === 'don') {
                         grad.addColorStop(0, '#ff8a80');
                         grad.addColorStop(1, '#c62828');
@@ -1597,80 +1555,21 @@
                         grad.addColorStop(1, '#0277bd');
                         ctx.shadowColor = '#0288d1';
                     }
+
                     ctx.fillStyle = grad;
                     ctx.shadowBlur = 15;
                     ctx.fill();
-                    ctx.shadowBlur = 0;
 
-                    ctx.strokeStyle = 'white';
+                    // Inner ring
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
                     ctx.lineWidth = 3;
                     ctx.stroke();
                 });
-
-                // Particles
-                for (let i = this.particles.length - 1; i >= 0; i--) {
-                    let p = this.particles[i];
-                    p.update();
-                    p.draw(ctx);
-                    if (p.life <= 0) this.particles.splice(i, 1);
-                }
-
-                // Judgement Text
-                if (this.lastJudgementTime > 0) {
-                    ctx.save();
-                    ctx.translate(w / 2, hitY - 100);
-                    let s = 1 + Math.sin(this.lastJudgementTime * Math.PI) * 0.3;
-                    ctx.scale(s, s);
-                    ctx.fillStyle = this.lastJudgementColor || 'white';
-                    ctx.font = "900 60px 'Roboto'";
-                    ctx.textAlign = "center";
-                    ctx.shadowColor = 'black';
-                    ctx.shadowBlur = 10;
-                    ctx.fillText(this.lastJudgement, 0, 0);
-                    ctx.restore();
-                    this.lastJudgementTime -= 0.05;
-                }
-                if (this.gameActive) requestAnimationFrame(() => this.drawVertical());
-            }
-
-            gameLoop() {
-                if (this.verticalMode) this.drawVertical();
-                else this.draw();
             }
         }
 
         const game = new Game();
-
-        window.addEventListener('keydown', e => {
-            const k = e.key.toLowerCase();
-
-            // Allow menu navigation if game is not active or if we are in a menu state
-            if (game.menuState.screen !== 'game') {
-                if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'enter', ' '].includes(k)) {
-                    game.handleMenuInput(k);
-                    if (k.startsWith('arrow') || k === ' ') e.preventDefault(); // Prevent scroll
-                    return;
-                }
-            }
-
-            if (k === 'r') {
-                const resScreen = document.getElementById('result-screen');
-                if (resScreen.style.display === 'flex') {
-                    game.restartGame();
-                    return;
-                }
-            }
-
-            // Gameplay inputs
-            const keyMap = { 'd': 0, 'f': 1, 'j': 2, 'k': 3 };
-            if (game.gameActive && k in keyMap) {
-                const lane = keyMap[k];
-                // types: 0=ka, 1=don, 2=don, 3=ka
-                const type = (lane === 1 || lane === 2) ? 'don' : 'ka';
-                game.inputHit(lane, type);
-            }
-        });
-
     </script>
 </body>
 
