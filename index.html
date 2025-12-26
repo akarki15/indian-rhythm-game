@@ -407,8 +407,7 @@
 <body>
 
     <div id="game-container">
-        <!-- Audio Background -->
-        <audio id="game-audio" preload="auto"></audio>
+        <!-- Synth music for background -->
         <div id="bg-overlay"></div>
 
         <canvas id="gameCanvas"></canvas>
@@ -536,7 +535,7 @@
     </div>
 
 
-
+    <script src="synth-music.js"></script>
     <script>
         /**
          * Desi Beats - Game Engine 5.1
@@ -565,68 +564,59 @@
         };
 
         const SONGS = {
-            'bollywood-dreams': {
-                id: 'bollywood-dreams',
-                title: "Bollywood Dreams",
-                movie: "Upbeat Indian Dance",
-                audioFile: 'bollywood-dreams.mp3',
-                bpm: 120,
-                duration: 175,
-                offset: 0.2,
+            'kkhh': {
+                id: 'kkhh',
+                title: "Kuch Kuch Hota Hai",
+                movie: "Title Track",
+                synthId: 'kkhh',
+                bpm: 104,
+                duration: 120,
+                offset: 0.1,
+                style: 'ballad',
+                difficulty: 3,
+                lyrics: [
+                    { time: 5, text: "🎵 Tum paas aaye..." },
+                    { time: 15, text: "Yoon muskuraye..." },
+                    { time: 25, text: "Tumne na jaane kya..." },
+                    { time: 35, text: "Sapne dikhaye..." },
+                    { time: 45, text: "Kuch kuch hota hai..." },
+                    { time: 60, text: "Jaane tu ya jaane na..." },
+                    { time: 75, text: "Mujhse dosti karoge?" },
+                    { time: 90, text: "Kuch kuch hota hai..." },
+                    { time: 105, text: "Feel the melody!" }
+                ]
+            },
+            'jimmy': {
+                id: 'jimmy',
+                title: "Jimmy Jimmy Aaja",
+                movie: "Disco Dancer",
+                synthId: 'jimmy',
+                bpm: 132,
+                duration: 120,
+                offset: 0.1,
                 style: 'disco',
                 difficulty: 4,
                 lyrics: [
-                    { time: 5, text: "🎵 Feel the rhythm..." },
-                    { time: 15, text: "Dance to the beat!" },
-                    { time: 30, text: "Bollywood dreams come alive..." },
-                    { time: 50, text: "Let the music take you higher!" },
-                    { time: 70, text: "Feel the energy!" },
-                    { time: 90, text: "Keep the rhythm flowing..." },
-                    { time: 110, text: "Dance like nobody's watching!" },
-                    { time: 130, text: "The beat goes on..." },
-                    { time: 150, text: "One more time!" }
-                ]
-            },
-            'mumbai-chase': {
-                id: 'mumbai-chase',
-                title: "Mumbai Chase",
-                movie: "Fast-Paced Adventure",
-                audioFile: 'mumbai-chase.mp3',
-                bpm: 130,
-                duration: 138,
-                offset: 0.3,
-                style: 'disco',
-                difficulty: 5,
-                lyrics: [
-                    { time: 3, text: "🎵 The chase begins..." },
-                    { time: 12, text: "Through the streets of Mumbai!" },
-                    { time: 25, text: "Faster and faster..." },
-                    { time: 40, text: "Can you keep up?" },
-                    { time: 55, text: "Feel the tabla rhythm!" },
-                    { time: 70, text: "Sitar melodies soar..." },
-                    { time: 85, text: "The pace intensifies!" },
-                    { time: 100, text: "Almost there..." },
-                    { time: 120, text: "Final sprint!" }
+                    { time: 3, text: "🎵 Jimmy Jimmy..." },
+                    { time: 10, text: "Aaja Aaja..." },
+                    { time: 20, text: "Jimmy Jimmy Aaja!" },
+                    { time: 35, text: "Disco fever!" },
+                    { time: 50, text: "Feel the groove..." },
+                    { time: 65, text: "Dance all night!" },
+                    { time: 80, text: "Jimmy Jimmy!" },
+                    { time: 95, text: "Aaja Aaja!" },
+                    { time: 110, text: "One more time!" }
                 ]
             }
         };
 
-        // Global Audio Element
-        let gameAudio = null;
+        // Global Synth Music Generator
+        let synthMusic = null;
         let isPlayerReady = false;
+        let songEndTimer = null;
 
-        // Initialize audio on page load
+        // Initialize synth on page load
         window.addEventListener('DOMContentLoaded', () => {
-            gameAudio = document.getElementById('game-audio');
-
-            gameAudio.addEventListener('ended', () => {
-                if (game) game.endGame();
-            });
-
-            gameAudio.addEventListener('canplaythrough', () => {
-                console.log('Audio ready to play');
-            });
-
             // Enable game start immediately
             enableGameStart();
         });
@@ -676,8 +666,8 @@
             }
 
             setMusicVolume(val) {
-                if (gameAudio) {
-                    gameAudio.volume = val / 100;
+                if (synthMusic) {
+                    synthMusic.setVolume(val / 100);
                 }
             }
 
@@ -687,32 +677,31 @@
                 }
             }
 
-            loadSong(audioFile) {
+            loadSong(synthId) {
                 this.fallbackMode = false;
-                if (gameAudio) {
-                    gameAudio.src = audioFile;
-                    gameAudio.load();
-                    console.log('Loaded audio:', audioFile);
-                } else {
-                    console.warn("Audio element not ready");
-                    this.fallbackMode = true;
-                }
+                this.currentSynthId = synthId;
+                console.log('Loaded synth song:', synthId);
             }
 
-            startMusic(bpm = 100) {
+            startMusic(bpm = 100, duration = 120) {
                 this.isPlaying = true;
                 this.currentBpm = bpm;
+                this.startTime = this.ctx.currentTime;
 
-                if (gameAudio && gameAudio.src) {
-                    gameAudio.play().catch(e => {
-                        console.warn('Audio play failed:', e);
-                        this.fallbackMode = true;
-                        this.startTime = this.ctx.currentTime;
-                    });
-                } else {
-                    this.fallbackMode = true;
-                    this.startTime = this.ctx.currentTime;
+                // Initialize synth music if needed
+                if (!synthMusic) {
+                    synthMusic = new SynthMusicGenerator(this.ctx);
                 }
+
+                // Play synthesized song
+                synthMusic.playSong(this.currentSynthId, duration);
+                synthMusic.setVolume(document.getElementById('vol-music').value / 100);
+
+                // Schedule song end
+                if (songEndTimer) clearTimeout(songEndTimer);
+                songEndTimer = setTimeout(() => {
+                    if (game) game.endGame();
+                }, duration * 1000);
 
                 if (document.getElementById('guide-toggle').checked) {
                     this.startGuideTrack();
@@ -722,9 +711,12 @@
             stopMusic() {
                 this.isPlaying = false;
                 this.stopGuideTrack();
-                if (gameAudio) {
-                    gameAudio.pause();
-                    gameAudio.currentTime = 0;
+                if (synthMusic) {
+                    synthMusic.stop();
+                }
+                if (songEndTimer) {
+                    clearTimeout(songEndTimer);
+                    songEndTimer = null;
                 }
             }
 
@@ -771,15 +763,14 @@
             }
 
             getCurrentTime() {
-                if (this.fallbackMode) {
-                    if (!this.isPlaying) return 0;
-                    return this.ctx.currentTime - this.startTime;
+                if (!this.isPlaying) return 0;
+
+                if (synthMusic) {
+                    return synthMusic.getCurrentTime();
                 }
 
-                if (gameAudio && !gameAudio.paused) {
-                    return gameAudio.currentTime;
-                }
-                return 0;
+                // Fallback Timer
+                return this.ctx.currentTime - this.startTime;
             }
 
             playSound(type, time = null) {
@@ -1141,7 +1132,7 @@
                 document.getElementById('song-select-screen').style.display = 'none';
                 this.setMenuContext('game');
 
-                this.audio.loadSong(this.currentSong.audioFile);
+                this.audio.loadSong(this.currentSong.synthId);
 
                 if (document.getElementById('tutorial-toggle').checked) {
                     this.showTutorial(true);
@@ -1222,7 +1213,7 @@
                 document.getElementById('score-display').innerText = "Score: 0";
                 document.getElementById('accuracy-display').innerText = "100%";
 
-                this.audio.startMusic(this.currentSong.bpm);
+                this.audio.startMusic(this.currentSong.bpm, this.currentSong.duration);
                 this.gameLoop();
             }
 
